@@ -25,6 +25,7 @@ import {
 } from "lucide";
 import { names, questions, draw, shuffle, schedule } from "./quiz.js";
 import { plinko } from "./plinko.js";
+import { potatoScreen, startPotato, runPotato, blast } from "./potato.js";
 
 const icons = {
   BookOpen,
@@ -79,8 +80,20 @@ let game = JSON.parse(localStorage.getItem(storage)) || {
 };
 let sound = localStorage.getItem("sound") !== "off",
   audio,
-  timer;
-const save = () => localStorage.setItem(storage, JSON.stringify(game));
+  timer,
+  stopPotato;
+// Temporary standalone minigame preview. Never write its scores to the quiz.
+if (new URLSearchParams(location.search).has("minispill")) {
+  game = {
+    ...draw(game.players),
+    preview: true,
+    stage: "potato",
+    scores: [0, 0, 0],
+  };
+}
+const save = () => {
+  if (!game.preview) localStorage.setItem(storage, JSON.stringify(game));
+};
 if (game.order && !game.questionOrder) game = schedule(game);
 function tone(freq = 540, duration = 0.09) {
   if (!sound || !window.AudioContext) return;
@@ -120,6 +133,7 @@ $("#rules").onclick = () =>
   <li>Det er 10 runder. Hvert lag får ett spørsmål per runde. Trekk laget som skal svare før hvert spørsmål.</li>
   <li>Når spørsmålet vises, har laget ${seconds} sekunder på å svare høyt. Stopp klokka når laget svarer.</li>
   <li>Vis fasiten og marker riktig eller feil. Riktig svar gir ett poeng. Feil svar eller utløpt tid gir null.</li>
+  <li>Etter runde 4 kommer «Ikke gjør ham sint!». Si et nytt land i Europa og send turen videre. Laget som har turen når han klikker, mister ett poeng.</li>
   <li>Laget med færrest poeng etter finalen blir «Norges dummeste». Ved lik poengsum deles tittelen.</li></ol>`,
   );
 
@@ -153,7 +167,8 @@ function lobby() {
       <button data-action="edit">${icon("pencil")}Rediger</button></div>
       <div class="chips">${game.players.map(chip).join("")}</div>
     </section>
-    <button class="primary" data-action="draw">${icon("shuffle")}Trekk lag</button>`;
+    <button class="primary" data-action="draw">${icon("shuffle")}Trekk lag</button>
+    <div class="tools"><a href="?minispill">Test minispill</a></div>`;
 }
 function edit() {
   const field = ({ name, id }) =>
@@ -202,6 +217,8 @@ function boards(full = false, active = -1) {
 }
 function play() {
   const { stage, index, order, scores } = game;
+  if (["potato", "hot", "boom"].includes(stage))
+    return potatoScreen(game, labels, button);
   if (stage === "teams")
     return `<h3>Lagene er klare!</h3>${boards(true)}
     ${button("spin", "Trekk første lag", "shuffle")}${button("draw", "Trekk på nytt", "rotate-ccw", "secondary")}`;
@@ -236,15 +253,38 @@ function play() {
   );
 }
 function render() {
+  stopPotato?.();
+  stopPotato = null;
   clearInterval(timer);
   save();
   const home = game.stage === "lobby";
-  main.className = home ? "lobby" : "game";
+  main.className = home
+    ? "lobby"
+    : ["potato", "hot", "boom"].includes(game.stage)
+      ? "bonus"
+      : "game";
   main.innerHTML = home
     ? lobby()
     : play() +
-      `<div class="tools">${button("home", "Avslutt", "house", "")}${game.index ? button("undo", "Angre poeng", "undo-2", "") : ""}</div>`;
+      `<div class="tools">${button("home", "Avslutt", "house", "")}${game.index && !["hot", "boom"].includes(game.stage) ? button("undo", "Angre poeng", "undo-2", "") : ""}</div>`;
   refresh();
+  if (game.stage === "hot") {
+    if (sound && !audio) tone(440);
+    stopPotato = runPotato(
+      game.potato,
+      labels,
+      save,
+      () => (sound ? audio : null),
+      () => {
+        game.stage = "boom";
+        game.scores[game.potato.holder]--;
+        stopPotato();
+        stopPotato = null;
+        save();
+        blast(sound ? audio : null, render);
+      },
+    );
+  }
   if (game.stage === "question") {
     if (game.deadline) timer = setInterval(tick, 80);
     tick();
@@ -295,6 +335,7 @@ main.onclick = (e) => {
     case "edit":
       return edit();
     case "home":
+      if (game.preview) return location.assign(location.pathname);
       dialog(
         "Avslutte spillet?",
         `<p>Poengene slettes. Deltakerlisten beholdes.</p><button class="primary" id="quit">Avslutt spill</button>`,
@@ -307,6 +348,19 @@ main.onclick = (e) => {
       return;
     case "restart":
       game = { players: game.players, stage: "lobby" };
+      break;
+    case "ignite":
+      if (game.preview) game.scores = [0, 0, 0];
+      game.potato = startPotato(game.order[game.questionOrder.indexOf(2)]);
+      game.stage = "hot";
+      break;
+    case "test-splash":
+      if (!game.preview || game.stage !== "hot") return;
+      game.potato.started = 0;
+      game.potato.holder = game.potato.target;
+      break;
+    case "continue":
+      game.stage = "next";
       break;
     case "draw":
       game = {
@@ -344,10 +398,15 @@ main.onclick = (e) => {
       game.history.push(point);
       game.scores[game.order[game.index]] += point;
       game.stage = ++game.index === questions.length ? "end" : "next";
+      if (game.index === 12) game.stage = "potato";
       tone(point ? 800 : 190, 0.35);
       break;
     }
     case "undo":
+      if (game.index === 12 && game.potato) {
+        game.scores[game.potato.holder]++;
+        delete game.potato;
+      }
       game.scores[game.order[--game.index]] -= game.history.pop();
       game.stage = "answer";
       break;

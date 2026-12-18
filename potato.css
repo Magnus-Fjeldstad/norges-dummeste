@@ -1,0 +1,263 @@
+.bonus {
+  padding-top: 10px;
+  text-align: center;
+}
+body:has(.bonus) {
+  overflow-x: clip;
+}
+.bonus .kicker {
+  font-weight: 800;
+  color: #cab3ff;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 14px;
+  margin-bottom: 18px;
+}
+.bonus h3 {
+  margin-bottom: 16px;
+  font-size: clamp(35px, 6vw, 72px);
+}
+.bonus h4 {
+  margin: 0 auto 10px;
+}
+.bonus p {
+  margin: 8px auto;
+}
+.bonus b {
+  color: #ffa19b;
+}
+.bonus .primary {
+  margin: 22px auto 0;
+}
+.bonus .hint {
+  color: #cfbfe7;
+  font-size: 15px;
+  margin-top: 20px;
+}
+.holder {
+  font-size: clamp(24px, 4vw, 40px);
+  font-weight: 800;
+  color: var(--team);
+  margin: 18px auto 8px;
+}
+.arena,
+.mascot {
+  --heat: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(76vw, clamp(220px, 39svh, 420px));
+  isolation: isolate;
+  margin: 28px auto;
+}
+.mascot {
+  height: clamp(150px, 24svh, 260px);
+}
+.portrait {
+  position: absolute;
+  height: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.crop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #311b51;
+  box-shadow:
+    0 0 0 5px #ffda36,
+    0 9px 0 5px #140526;
+}
+.crop img,
+.crop canvas {
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+}
+.crop img {
+  left: -42.41%;
+}
+.arena .crop {
+  box-shadow:
+    0 0 0 5px #ff8e4e,
+    0 0 32px #ff342e;
+  filter: contrast(calc(1 + var(--heat) * 0.25))
+    saturate(calc(1 + var(--heat) * 0.78));
+}
+.arena .crop:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ff1800;
+  mix-blend-mode: multiply;
+  opacity: calc(var(--heat) * 0.49);
+}
+.arena .portrait {
+  scale: calc(0.55 + var(--heat) * 0.5);
+}
+.heat {
+  position: absolute;
+  width: 100%;
+  height: 135%;
+  opacity: calc(0.12 + var(--heat) * 0.88);
+  background: radial-gradient(
+    closest-side,
+    #ff952c,
+    #ef214e99 46%,
+    transparent
+  );
+}
+.eye {
+  position: absolute;
+  width: 8%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(white 10%, #ffeb98 25%, red 55%, transparent 72%);
+  border-radius: 50%;
+  box-shadow: 0 0 20px 6px red;
+  opacity: clamp(0, var(--heat) * 4 - 1, 1);
+}
+.left {
+  left: 36.4%;
+  top: 30%;
+  --aim: 164deg;
+}
+.right {
+  left: 65.3%;
+  top: 31.3%;
+  --aim: 16deg;
+}
+.eye i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 31%;
+  width: 140vmax;
+  translate: 0 -50%;
+  transform-origin: left center;
+  rotate: var(--aim);
+  background: white;
+  box-shadow:
+    0 0 5px 3px #fff68b,
+    0 0 8px 6px red,
+    0 0 26px 10px #ff0037;
+  scale: clamp(0, var(--heat) * 8 - 5, 1) 1;
+}
+.tools a {
+  color: #cfbfe7;
+  text-underline-offset: 4px;
+}
+.yoghurt {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 20;
+  overflow: hidden;
+  background:radial-gradient(ellipse at 50% 75%,#702da766,#280e52cc),repeating-conic-gradient(from 10deg at 50% 75%,#6335ac 0 10deg,#502495 10deg 20deg);
+}
+.cartoon {
+  position:absolute;
+  bottom:4%;
+  width:min(46vw,27vh);
+  aspect-ratio:4/5;
+  transform-origin:bottom;
+}
+.cartoon svg {
+  display:block;
+  width:100%;
+  filter:drop-shadow(0 8px 0 #24053155);
+}
+.yoghurt i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  aspect-ratio: 1;
+}
+.yoghurt i:empty {
+  border-radius: 47% 53% 60% 40%;
+  background: radial-gradient(at 32% 12%, white 30%, #fffdf7 64%, #e2e2ed);
+  box-shadow:
+    inset 0 -4px 9px #c4c4d955,
+    0 4px 7px #21144530;
+}
+.yoghurt i svg {
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 4px 4px #1e18363d);
+}
+.yoghurt i path {
+  fill: #fffef9;
+}
+.yoghurt strong {
+  position: relative;
+  color: #ffda36;
+  font:
+    clamp(68px, 17vw, 240px) Anton,
+    sans-serif;
+  transform: rotate(-9deg);
+  -webkit-text-stroke: 0.03em #250a2e;
+  text-shadow: 0.04em 0.07em #250a2e;
+}
+@keyframes pop-up {
+  0% {transform:translateY(120%)}
+  40% {transform:scale(.87,1.13) rotate(-7deg)}
+  78% {transform:scale(1.18,.74) rotate(5deg)}
+  100% {transform:none}
+}
+@keyframes duck {
+  to {transform:translateY(140%) rotate(-18deg)}
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mascot .portrait {
+    animation: bob 1.6s ease-in-out infinite alternate;
+  }
+  .arena .portrait {
+    animation: rage calc(0.56s - var(--heat) * 0.47s) ease-in-out infinite
+      alternate;
+  }
+  .eye i {
+    animation: sweep 0.65s ease-in-out infinite alternate;
+  }
+  .right i {
+    animation-direction: alternate-reverse;
+  }
+  .yoghurt strong {
+    animation: slam 0.52s calc(var(--windup) + 800ms) cubic-bezier(0.17, 0.89, 0.42, 1.6) both;
+  }
+  .cartoon {
+    animation:pop-up var(--windup) both, duck .55s 3s forwards;
+  }
+}
+@keyframes bob {
+  from {
+    rotate: -5deg;
+  }
+  to {
+    rotate: 5deg;
+  }
+}
+@keyframes rage {
+  from {
+    rotate: calc(-4deg * var(--heat));
+  }
+  to {
+    rotate: calc(4deg * var(--heat));
+  }
+}
+@keyframes sweep {
+  from {
+    rotate: calc(var(--aim) - 12deg);
+  }
+  to {
+    rotate: calc(var(--aim) + 12deg);
+  }
+}
+@keyframes slam {
+  from {
+    transform: rotate(16deg) scale(0.01);
+  }
+}
