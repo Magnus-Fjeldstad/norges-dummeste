@@ -13,8 +13,8 @@ From this directory, run `npx vercel --prod` and follow the prompts. Alternative
 ## Host a game
 
 1. Check names under **Rediger**, then choose **Trekk lag**.
-2. Draw the answering team. **Vis spørsmål** starts the 10-second timer.
-3. Pause when someone answers. Select **Vis fasit**, then **Riktig** or **Feil**. Mark unanswered questions as **Feil**.
+2. Draw a player. Only the displayed player may answer. Each team cycles through its members in random order before anyone repeats. **Vis spørsmål** starts the 10-second timer.
+3. Pause when the selected player answers. Select **Vis fasit**, then **Riktig** or **Feil**. Mark unanswered questions as **Feil**.
 4. After round 4, press **Start minispill**. Teams name European countries without repeating any. Only the host advances the turn, using Space or **Send videre** after each valid answer. The active team loses one point when the screen gets splashed.
 5. After round 7, spin **Dødens lykkehjul** once per team. Jackpot adds five points and bankruptcy resets the score to zero. For **Bytt** and **Stjel 1**, select the opposing team.
 6. After round 10, enter the last-place team's guess (1–100) and press **Lås svaret**. Choose **Premieutdeling**, then **Vent … én siste sjanse**.

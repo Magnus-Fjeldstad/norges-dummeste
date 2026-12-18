@@ -1,7 +1,8 @@
 import "./potato.css";
 import { shuffle } from "./quiz.js";
 
-import { portrait, animateFace, splash } from "./rage.js";
+import { portrait, animateFace, splash, rhythm } from "./rage.js";
+import { startSwarm } from "./swarm.js";
 
 export function potatoScreen(
   { stage, potato: p, scores, preview },
@@ -33,7 +34,7 @@ export function potatoScreen(
     <div class="holder" aria-live="polite"></div>
     <button class="primary" id="pass">Send videre →</button>
     <p class="hint">Trykk på knappen eller bruk mellomrom</p>
-    ${preview ? button("test-splash", "Test slutteffekt", "play", "secondary") : ""}`;
+    ${preview ? `<div class="actions">${button("test-swarm", "Maks sverm", "play", "secondary")}${button("test-splash", "Test slutteffekt", "play", "secondary")}</div>` : ""}`;
 }
 
 const minimumDuration = 70_000;
@@ -59,6 +60,14 @@ export function runPotato(p, labels, save, audio, explode) {
   // Older saved games may still have a shorter timer.
   const duration = Math.max(minimumDuration, p.duration);
   const heat = () => Math.min(1, (Date.now() - p.started) / duration);
+  const intensityNow = () => (p.maxSwarm ? 1 : heat());
+  const swarm = startSwarm(arena, intensityNow, (power) => {
+    const ctx = audio();
+    if (!ctx) return;
+    note(ctx, "triangle", 1150 + Math.random() * 500, 95, 0.15, 0.095);
+    note(ctx, "sine", 165, 32, 0.26, 0.15, 0.09);
+    if (power) note(ctx, "sawtooth", 240, 28, 0.48, 0.05, 0.08);
+  });
   let nextBeat = 0,
     step = 0,
     lastPass = 0;
@@ -66,21 +75,16 @@ export function runPotato(p, labels, save, audio, explode) {
     holder.className = `holder t${p.holder}`;
     holder.textContent = `${labels[p.holder]} svarer!`;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      arena.animate(
-        [
-          {
-            transform: `translateX(${p.passes % 2 ? 85 : -85}px) rotate(-14deg)`,
-          },
-          { transform: "none" },
-        ],
-        { duration: 320, easing: "ease-out" },
+      holder.animate(
+        [{ scale: "1" }, { scale: "1.06" }, { scale: "1" }],
+        { duration: 220, easing: "ease-out" },
       );
     }
   }
   function update() {
-    const intensity = heat(),
+    const intensity = intensityNow(),
       now = Date.now();
-    if (intensity >= 1 && p.holder === p.target) {
+    if (heat() >= 1 && p.holder === p.target) {
       if (!p.burstAt) {
         p.burstAt = now + 650 + Math.random() * 900;
         save();
@@ -119,6 +123,7 @@ export function runPotato(p, labels, save, audio, explode) {
   showTeam();
   const interval = setInterval(update, 35);
   return () => {
+    swarm?.stop();
     pass.disabled = true;
     clearInterval(interval);
     document.removeEventListener("keydown", key);
@@ -158,7 +163,18 @@ function beat(ctx, n, heat) {
 export function blast(ctx, reveal) {
   const delay = splash(reveal);
   if (!ctx) return;
-  if (delay) note(ctx,"triangle",140,860,delay,.13);
+  if (delay) {
+    note(ctx, "triangle", 140, 860, .7, 0.13);
+    for (const { start, beats, period } of rhythm) {
+      const duration = period / 2000;
+      for (let i = 0; i < beats; i++) {
+        const at = (start + i * period) / 1000;
+        note(ctx, "triangle", 330, 540 + at * 110, duration, .08, at);
+        note(ctx, "triangle", 510, 220, duration, .06, at + duration);
+        note(ctx, "sine", 130, 45, .12, .025 * at, at);
+      }
+    }
+  }
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++)
@@ -167,10 +183,13 @@ export function blast(ctx, reveal) {
   source.buffer = noise;
   const filter = ctx.createBiquadFilter();
   filter.frequency.setValueAtTime(5000, ctx.currentTime + delay);
-  filter.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + delay + 0.7);
+  filter.frequency.exponentialRampToValueAtTime(
+    120,
+    ctx.currentTime + delay + 0.7,
+  );
   source.connect(filter).connect(ctx.destination);
   source.start(ctx.currentTime + delay);
-  note(ctx, "sine", 175, 24, 1.1, 0.6,delay);
+  note(ctx, "sine", 175, 24, 1.1, 0.6, delay);
   for (let i = 0; i < 22; i++)
     note(
       ctx,

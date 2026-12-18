@@ -27,6 +27,7 @@ import {
   names,
   questions,
   draw,
+  drawRespondents,
   shuffle,
   schedule,
   fixedTeam,
@@ -125,6 +126,7 @@ const save = () => {
   if (!game.preview) localStorage.setItem(storage, JSON.stringify(game));
 };
 if (game.order && !game.questionOrder) game = schedule(game);
+if (game.order && !game.respondents) game.respondents = drawRespondents(game);
 function tone(freq = 540, duration = 0.09) {
   if (!sound || !window.AudioContext) return;
   audio ??= new AudioContext();
@@ -160,8 +162,8 @@ $("#rules").onclick = () =>
     "Spilleregler",
     `<ol>
   <li>Trekk tre lag og velg en som leser spørsmålene og styrer spillet.</li>
-  <li>Det er 10 runder. Hvert lag får ett spørsmål per runde. Trekk laget som skal svare før hvert spørsmål.</li>
-  <li>Når spørsmålet vises, har laget ${seconds} sekunder på å svare høyt. Stopp klokka når laget svarer.</li>
+  <li>Hvert lag får ett spørsmål i hver av de 10 rundene. Spillet trekker én spiller som svarer alene. Alle på laget får en tur før noen trekkes på nytt.</li>
+  <li>Spilleren har ${seconds} sekunder fra spørsmålet vises. Stopp klokka når spilleren svarer høyt.</li>
   <li>Vis fasiten og marker riktig eller feil. Riktig svar gir ett poeng. Feil svar eller utløpt tid gir null.</li>
   <li>Etter runde 4 kommer «Ikke gjør ham sint!». Si et nytt land i Europa og send turen videre. Laget som har turen når han klikker, mister ett poeng.</li>
   <li>Etter runde 7 får hvert lag ett spinn på Dødens lykkehjul. Jackpot gir fem ekstra poeng. Konkurs nullstiller lagets poeng. Ved bytte eller tyveri velger laget en motstander.</li>
@@ -256,24 +258,25 @@ function play() {
     return potatoScreen(game, labels, button);
   if (stage === "teams")
     return `<h3>Lagene er klare!</h3>${boards(true)}
-    ${button("spin", "Trekk første lag", "shuffle")}${button("draw", "Trekk på nytt", "rotate-ccw", "secondary")}`;
+    ${button("spin", "Trekk første spiller", "shuffle")}${button("draw", "Trekk på nytt", "rotate-ccw", "secondary")}`;
   if (["finale", "suspense", "miss", "end"].includes(stage))
     return finaleScreen(game, labels, button, boards, escape);
   const team = order[index],
     round = Math.floor(index / 3) + 1;
   const intro = `<div class="facts">${round === 10 ? "Finalen" : "Runde " + round + " av 10"}<em></em>Spørsmål ${(index % 3) + 1} av 3</div>${boards(false, stage === "next" ? -1 : team)}`;
   if (stage === "next")
-    return intro + button("spin", "Trekk neste lag", "shuffle");
+    return intro + button("spin", "Trekk neste spiller", "shuffle");
+  const name = escape(game.teams[team][game.respondents[index]].name);
   const [q, a] = questions[game.questionOrder[index]];
   const ready = stage === "ready",
     answer = stage === "answer";
   return (
     intro +
     `<section class="panel card t${team}">
-    <h2>${labels[team]} svarer</h2>
+    <h2>${ready ? labels[team] : `${name} svarer for ${labels[team]}`}</h2>
     ${
       ready
-        ? `<p>${game.teams[team].map((p) => escape(p.name)).join(" · ")}</p>`
+        ? `<h4>${name}</h4><p>Bare du får svare!</p>`
         : `<h4>${q}</h4>${answer ? `<div class="answer">Fasit: ${a}</div>` : `<div id="clock"></div><progress max="${timeLimit}"></progress>`}`
     }
     </section>` +
@@ -372,7 +375,12 @@ function spin() {
   const reel = $(".reel");
   let frames = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 13;
   function frame() {
-    reel.textContent = labels[options[frames % options.length]];
+    const side = options[frames % options.length];
+    const members = game.teams[side];
+    const player = frames
+      ? Math.floor(Math.random() * members.length)
+      : game.respondents[game.index];
+    reel.textContent = members[player].name;
     if (frames === 0) {
       reel.classList.add(`t${team}`, "active");
       reel.style.color = "var(--team)";
@@ -433,6 +441,10 @@ main.onclick = (e) => {
       game.potato = startPotato(fixedTeam(game));
       game.stage = "hot";
       break;
+    case "test-swarm":
+      if (!game.preview || game.stage !== "hot") return;
+      game.potato.maxSwarm = true;
+      return;
     case "test-splash":
       if (!game.preview || game.stage !== "hot") return;
       game.potato.started = 0;

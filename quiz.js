@@ -161,6 +161,21 @@ export function draw(players) {
   return schedule({ teams, target, order: [a, b, target], index: 0 });
 }
 
+export function drawRespondents({ teams, order }) {
+  const pools = teams.map(() => []);
+  const last = [];
+  return order.map((team) => {
+    if (!pools[team].length) {
+      const pool = shuffle(teams[team].map((_, i) => i));
+      // Avoid consecutive turns for the same player across two draws.
+      if (pool.length > 1 && pool.at(-1) === last[team]) pool.unshift(pool.pop());
+      pools[team] = pool;
+    }
+    last[team] = pools[team].pop();
+    return last[team];
+  });
+}
+
 export function schedule(game) {
   const { order, index } = game;
   const target = game.target ?? order[2];
@@ -198,5 +213,10 @@ export function schedule(game) {
       questionOrder[i + j] = team === hardTeams[i / 3] ? i + 2 : easy.pop();
     });
   }
-  return { ...game, target, questionOrder: spreadQuestions(questionOrder, start) };
+  return {
+    ...game,
+    target,
+    questionOrder: spreadQuestions(questionOrder, start),
+    respondents: drawRespondents(game),
+  };
 }
