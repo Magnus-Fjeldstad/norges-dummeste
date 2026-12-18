@@ -1,0 +1,358 @@
+import "@fontsource/anton/latin-400.css";
+import "@fontsource-variable/outfit";
+import "./style.css";
+import {
+  createIcons,
+  BookOpen,
+  Volume2,
+  VolumeX,
+  Users,
+  Timer,
+  Layers,
+  Shuffle,
+  Pencil,
+  X,
+  Plus,
+  ArrowRight,
+  RotateCcw,
+  Check,
+  Eye,
+  Play,
+  Pause,
+  Trophy,
+  House,
+  Undo2,
+} from "lucide";
+import { names, questions, draw, shuffle, schedule } from "./quiz.js";
+import { plinko } from "./plinko.js";
+
+const icons = {
+  BookOpen,
+  Volume2,
+  VolumeX,
+  Users,
+  Timer,
+  Layers,
+  Shuffle,
+  Pencil,
+  X,
+  Plus,
+  ArrowRight,
+  RotateCcw,
+  Check,
+  Eye,
+  Play,
+  Pause,
+  Trophy,
+  House,
+  Undo2,
+};
+const refresh = () => createIcons({ icons });
+const $ = (selector) => document.querySelector(selector);
+const main = $("main"),
+  modal = $("dialog");
+const icon = (name) => `<i data-lucide="${name}"></i>`;
+const escape = (s) =>
+  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+const palette = [
+  "#b094ff",
+  "#64dbeb",
+  "#ff929e",
+  "#83e4b5",
+  "#ffc46a",
+  "#ec98e6",
+  "#87b4ff",
+  "#ff9a7a",
+  "#80d9ff",
+  "#b89aff",
+  "#8ae3af",
+  "#ffca72",
+  "#ff93bc",
+];
+const labels = ["Lag lilla", "Lag turkis", "Lag korall"];
+const storage = "quizkveld-v1";
+const seconds = 10;
+const timeLimit = seconds * 1000;
+let game = JSON.parse(localStorage.getItem(storage)) || {
+  players: names.map((name, id) => ({ name, id })),
+  stage: "lobby",
+};
+let sound = localStorage.getItem("sound") !== "off",
+  audio,
+  timer;
+const save = () => localStorage.setItem(storage, JSON.stringify(game));
+if (game.order && !game.questionOrder) game = schedule(game);
+function tone(freq = 540, duration = 0.09) {
+  if (!sound || !window.AudioContext) return;
+  audio ??= new AudioContext();
+  const osc = audio.createOscillator(),
+    gain = audio.createGain();
+  osc.frequency.value = freq;
+  gain.gain.value = 0.08;
+  gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + duration);
+}
+function soundButton() {
+  $("#sound").innerHTML = icon(sound ? "volume-2" : "volume-x");
+  $("#sound").title = sound ? "Slå av lyd" : "Slå på lyd";
+  $("#sound").setAttribute("aria-label", $("#sound").title);
+  refresh();
+}
+$("#sound").onclick = () => {
+  sound = !sound;
+  localStorage.setItem("sound", sound ? "on" : "off");
+  soundButton();
+  tone();
+};
+function dialog(title, body) {
+  modal.innerHTML = `<div class="row"><h2>${title}</h2><button aria-label="Lukk" id="close">${icon("x")}</button></div>${body}`;
+  $("#close").onclick = () => modal.close();
+  refresh();
+  modal.showModal();
+}
+$("#rules").onclick = () =>
+  dialog(
+    "Spilleregler",
+    `<ol>
+  <li>Trekk tre lag og velg en som leser spørsmålene og styrer spillet.</li>
+  <li>Det er 10 runder. Hvert lag får ett spørsmål per runde. Trekk laget som skal svare før hvert spørsmål.</li>
+  <li>Når spørsmålet vises, har laget ${seconds} sekunder på å svare høyt. Stopp klokka når laget svarer.</li>
+  <li>Vis fasiten og marker riktig eller feil. Riktig svar gir ett poeng. Feil svar eller utløpt tid gir null.</li>
+  <li>Laget med færrest poeng etter finalen blir «Norges dummeste». Ved lik poengsum deles tittelen.</li></ol>`,
+  );
+
+const art = `<svg class="art" viewBox="0 0 760 260" aria-hidden="true">
+  <path fill="#ffa51e" d="M99 73l-49 58 36 3-21 53 69-75-38 1 36-41z"/>
+  <path fill="#ffde36" d="M91 69l-41 62 35-3-20 59 63-79-36 3 38-47z"/>
+  <g fill="none" stroke-linecap="round">
+  <path stroke="#af83ff" stroke-width="17" d="M645 84c6-39 74-26 56 9-7 14-30 10-32 32"/>
+  <path stroke="#af83ff" stroke-width="20" d="M664 152l-.3 1"/>
+  <path stroke="#ffdd38" stroke-width="5" d="M187 42l-14-17m36 9-1-24m-37 52-23-6M715 167l18-12m-14 30 26 1m-33 16 16 13"/>
+  </g>
+  <path id="star" fill="#bc92ff" d="M31 32Q33 48 47 50Q33 51 31 68Q29 51 15 50Q29 48 31 32"/>
+  <use href="#star" x="81" y="150"/>
+  <use href="#star" x="532" y="-26"/>
+  <path fill="#ffdc3a" d="M611 180q3 21 19 22-16 3-19 23-3-20-19-23 16-1 19-22M607 61q1 10 10 11-9 2-10 12-2-10-10-12 8-1 10-11"/>
+</svg>`;
+function chip({ name, id }) {
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+  return `<span class="chip"><b style="background:${palette[id % palette.length]}">${escape(initials)}</b>${escape(name)}</span>`;
+}
+function lobby() {
+  return `<div class="hero">${art}<h1>Norges <span>Dummeste</span></h1></div>
+    <div class="facts">${icon("layers")}10 runder<em></em>${icon("users")}3 lag<em></em>${icon("timer")}${seconds} sek per spørsmål</div>
+    <section class="panel roster">
+      <div class="row"><h2>${icon("users")}Deltakere <small>${game.players.length}</small></h2>
+      <button data-action="edit">${icon("pencil")}Rediger</button></div>
+      <div class="chips">${game.players.map(chip).join("")}</div>
+    </section>
+    <button class="primary" data-action="draw">${icon("shuffle")}Trekk lag</button>`;
+}
+function edit() {
+  const field = ({ name, id }) =>
+    `<div class="field"><input aria-label="Navn" maxlength="28" required data-id="${id}" value="${escape(name)}"><button type="button" aria-label="Fjern deltaker">${icon("x")}</button></div>`;
+  dialog(
+    "Rediger deltakere",
+    `<form><div id="fields">${game.players.map(field).join("")}</div>
+    <p id="error" role="alert"></p><div class="row"><button type="button" id="add">${icon("plus")}Legg til</button><button class="primary">Lagre</button></div></form>`,
+  );
+  let id = Math.max(12, ...game.players.map((p) => p.id));
+  $("#fields").onclick = (e) => e.target.closest("button")?.parentNode.remove();
+  $("#add").onclick = () => {
+    $("#fields").insertAdjacentHTML("beforeend", field({ id: ++id, name: "" }));
+    refresh();
+    $("#fields").lastElementChild.firstChild.focus();
+  };
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    const players = Array.from(modal.querySelectorAll("input"), (el) => ({
+      name: el.value.trim(),
+      id: Number(el.dataset.id),
+    }));
+    if (players.length < 6 || players.some((p) => !p.name)) {
+      $("#error").textContent =
+        "Skriv inn minst seks deltakere og fyll ut alle navn.";
+      return;
+    }
+    game.players = players;
+    modal.close();
+    render();
+  };
+}
+const button = (action, text, symbol, cls = "primary") =>
+  `<button class="${cls}" data-action="${action}">${icon(symbol)}${text}</button>`;
+function boards(full = false, active = -1) {
+  return `<div class="boards">${game.teams
+    .map(
+      (
+        team,
+        i,
+      ) => `<section class="panel team t${i} ${active === i ? "active" : ""}">
+    <h2>${labels[i]}</h2>${full ? team.map((p) => `<div>${escape(p.name)}</div>`).join("") : `<strong>${game.scores[i]}</strong>`}
+    </section>`,
+    )
+    .join("")}</div>`;
+}
+function play() {
+  const { stage, index, order, scores } = game;
+  if (stage === "teams")
+    return `<h3>Lagene er klare!</h3>${boards(true)}
+    ${button("spin", "Trekk første lag", "shuffle")}${button("draw", "Trekk på nytt", "rotate-ccw", "secondary")}`;
+  if (stage === "end")
+    return `<h3>Resultater</h3>${boards()}
+    <section class="panel result">${icon("trophy")}<h2>Norges dummeste</h2>
+    ${labels.map((label, i) => (scores[i] === Math.min(...scores) ? `<h2 class="t${i}">${label}</h2><p>${game.teams[i].map((p) => escape(p.name)).join(", ")}</p>` : "")).join("")}</section>
+    ${button("restart", "Spill igjen", "rotate-ccw")}`;
+  const team = order[index],
+    round = Math.floor(index / 3) + 1;
+  const intro = `<div class="facts">${round === 10 ? "Finalen" : "Runde " + round + " av 10"}<em></em>Spørsmål ${(index % 3) + 1} av 3</div>${boards(false, stage === "next" ? -1 : team)}`;
+  if (stage === "next")
+    return intro + button("spin", "Trekk neste lag", "shuffle");
+  const [q, a] = questions[game.questionOrder[index]];
+  const ready = stage === "ready",
+    answer = stage === "answer";
+  return (
+    intro +
+    `<section class="panel card t${team}">
+    <h2>${labels[team]} svarer</h2>
+    ${
+      ready
+        ? `<p>${game.teams[team].map((p) => escape(p.name)).join(" · ")}</p>`
+        : `<h4>${q}</h4>${answer ? `<div class="answer">Fasit: ${a}</div>` : `<div id="clock"></div><progress max="${timeLimit}"></progress>`}`
+    }
+    </section>` +
+    (ready
+      ? button("start", "Vis spørsmål", "play")
+      : answer
+        ? `<div class="actions">${button("wrong", "Feil", "x", "red")}${button("right", "Riktig", "check", "green")}</div>`
+        : `<div class="actions">${game.remaining > 0 ? button("pause", game.deadline ? "Pause" : "Fortsett", game.deadline ? "pause" : "play", "secondary") : ""}${button("answer", "Vis fasit", "eye")}</div>`)
+  );
+}
+function render() {
+  clearInterval(timer);
+  save();
+  const home = game.stage === "lobby";
+  main.className = home ? "lobby" : "game";
+  main.innerHTML = home
+    ? lobby()
+    : play() +
+      `<div class="tools">${button("home", "Avslutt", "house", "")}${game.index ? button("undo", "Angre poeng", "undo-2", "") : ""}</div>`;
+  refresh();
+  if (game.stage === "question") {
+    if (game.deadline) timer = setInterval(tick, 80);
+    tick();
+  }
+}
+function tick() {
+  const left = game.deadline
+    ? Math.max(0, game.deadline - Date.now())
+    : game.remaining;
+  const sec = Math.ceil(left / 1000);
+  if (sec <= 3 && sec > 0 && $("#clock").textContent !== `${sec} s`) tone(400);
+  $("#clock").textContent = sec ? `${sec} s` : "Tiden er ute!";
+  $("#clock").className = sec <= 3 ? "urgent" : "";
+  $("progress").value = left;
+  if (game.deadline && !left) {
+    tone(170, 0.7);
+    game.remaining = game.deadline = 0;
+    render();
+  }
+}
+function spin() {
+  const team = game.order[game.index];
+  const options = [
+    team,
+    ...shuffle(labels.map((_, i) => i).filter((i) => i !== team)),
+  ];
+  main.innerHTML = `<h3>Hvem svarer?</h3><section class="panel reel"></section>`;
+  const reel = $(".reel");
+  let frames = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 13;
+  function frame() {
+    reel.textContent = labels[options[frames % options.length]];
+    if (frames === 0) {
+      reel.classList.add(`t${team}`, "active");
+      reel.style.color = "var(--team)";
+      tone(860, 0.4);
+      return setTimeout(render, 700);
+    }
+    tone(300 + frames * 25);
+    setTimeout(frame, 55 + 300 / frames);
+    frames--;
+  }
+  frame();
+}
+main.onclick = (e) => {
+  const action = e.target.closest("button")?.dataset.action;
+  if (!action) return;
+  switch (action) {
+    case "edit":
+      return edit();
+    case "home":
+      dialog(
+        "Avslutte spillet?",
+        `<p>Poengene slettes. Deltakerlisten beholdes.</p><button class="primary" id="quit">Avslutt spill</button>`,
+      );
+      $("#quit").onclick = () => {
+        modal.close();
+        game = { players: game.players, stage: "lobby" };
+        render();
+      };
+      return;
+    case "restart":
+      game = { players: game.players, stage: "lobby" };
+      break;
+    case "draw":
+      game = {
+        players: game.players,
+        ...draw(game.players),
+        stage: "teams",
+        index: 0,
+        scores: [0, 0, 0],
+        history: [],
+      };
+      save();
+      return plinko(main, game.teams, labels, palette, tone, render);
+    case "spin":
+      game.stage = "ready";
+      save();
+      return spin();
+    case "start":
+      game.stage = "question";
+      game.remaining = timeLimit;
+      game.deadline = Date.now() + timeLimit;
+      tone();
+      break;
+    case "pause":
+      if (game.deadline) {
+        game.remaining = Math.max(0, game.deadline - Date.now());
+        game.deadline = 0;
+      } else game.deadline = Date.now() + game.remaining;
+      break;
+    case "answer":
+      game.stage = "answer";
+      break;
+    case "right":
+    case "wrong": {
+      const point = Number(action === "right");
+      game.history.push(point);
+      game.scores[game.order[game.index]] += point;
+      game.stage = ++game.index === questions.length ? "end" : "next";
+      tone(point ? 800 : 190, 0.35);
+      break;
+    }
+    case "undo":
+      game.scores[game.order[--game.index]] -= game.history.pop();
+      game.stage = "answer";
+      break;
+  }
+  render();
+};
+soundButton();
+render();
