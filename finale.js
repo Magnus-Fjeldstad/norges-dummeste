@@ -1,4 +1,5 @@
 import "./finale.css";
+import { fixedTeam } from "./quiz.js";
 
 const answer = (guess) => (guess === 100 ? 99 : guess + 1);
 const countTime = (guess) => 2800 + 44 * answer(guess);
@@ -9,7 +10,7 @@ export function finaleScreen(game, labels, button, boards, escape) {
   const last = scores.flatMap((score, i) =>
     score === Math.min(...scores) ? [i] : [],
   );
-  const target = game.order[game.questionOrder.indexOf(2)];
+  const target = fixedTeam(game);
   const team = last.includes(target) ? target : last[0];
 
   if (stage === "finale")

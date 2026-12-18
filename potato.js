@@ -14,7 +14,7 @@ export function potatoScreen(
     <h3>Ikke gjør ham sint!</h3>
     <div class="mascot">${portrait}</div>
     <h4>Land i Europa</h4>
-    <p>Si et europeisk land som ingen har sagt ennå.<br>Verten sender turen videre ved godkjent svar.<br>Etter 8 sekunder går turen automatisk videre.</p>
+    <p>Si et europeisk land som ingen har sagt ennå.<br>Verten sender turen videre med knappen eller mellomrom.</p>
     <p>Klikker han på deres tur? <b>−1 poeng!</b></p>
     ${button("ignite", "Start minispill", "play")}`;
   if (stage === "boom")
@@ -46,7 +46,6 @@ export function startPotato(target) {
     holder: order[0],
     passes: 0,
     accepted: 0,
-    turn: Date.now(),
     started: Date.now(),
     duration: minimumDuration + Math.random() * 12_000,
   };
@@ -87,20 +86,19 @@ export function runPotato(p, labels, save, audio, explode) {
         save();
       }
       if (now >= p.burstAt) return explode();
-    } else if (now - p.turn >= 8000) return send(false);
+    }
     face(intensity);
     if (now >= nextBeat) {
       beat(audio(), step++, intensity);
       nextBeat = now + 320 - 200 * intensity;
     }
   }
-  function send(accepted = true) {
-    if (accepted && audio()?.state === "suspended") audio().resume();
+  function send() {
+    if (audio()?.state === "suspended") audio().resume();
     if (Date.now() - lastPass < 280) return;
     lastPass = Date.now();
-    if (heat() >= 1 && p.holder === p.target) return explode();
-    if (accepted) p.accepted++;
-    p.turn = Date.now();
+    if (heat() >= 1 && p.holder === p.target) return update();
+    p.accepted++;
     p.holder = p.order[++p.passes % 3];
     save();
     showTeam();

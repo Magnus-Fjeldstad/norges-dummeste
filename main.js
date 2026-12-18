@@ -23,7 +23,14 @@ import {
   House,
   Undo2,
 } from "lucide";
-import { names, questions, draw, shuffle, schedule } from "./quiz.js";
+import {
+  names,
+  questions,
+  draw,
+  shuffle,
+  schedule,
+  fixedTeam,
+} from "./quiz.js";
 import { plinko } from "./plinko.js";
 import { potatoScreen, startPotato, runPotato, blast } from "./potato.js";
 import { startWheel, wheelScreen, wheelAction, animateWheel } from "./wheel.js";
@@ -91,8 +98,12 @@ let sound = localStorage.getItem("sound") !== "off",
   stopWheel;
 // Temporary standalone minigame preview. Never write its scores to the quiz.
 if (new URLSearchParams(location.search).has("minispill")) {
+  const useCurrentTeams =
+    game.teams && !new URLSearchParams(location.search).get("minispill");
   game = {
-    ...draw(game.players),
+    ...(useCurrentTeams
+      ? { teams: game.teams, target: fixedTeam(game) }
+      : draw(game.players)),
     preview: true,
     stage: "potato",
     scores: [0, 0, 0],
@@ -102,11 +113,11 @@ if (new URLSearchParams(location.search).has("minispill")) {
   if (new URLSearchParams(location.search).get("minispill") === "finale") {
     game.stage = "finale";
     game.scores = [8, 6, 7];
-    game.scores[game.order[game.questionOrder.indexOf(2)]] = 1;
+    game.scores[fixedTeam(game)] = 1;
   }
   if (new URLSearchParams(location.search).get("minispill") === "duell") {
     game.scores = [8, 6, 7];
-    game.scores[game.order[game.questionOrder.indexOf(2)]] = 1;
+    game.scores[fixedTeam(game)] = 1;
     startDuel(game);
   }
 }
@@ -312,6 +323,7 @@ function render() {
   if (game.stage === "wheel" && game.wheel.phase === "spinning")
     stopWheel = animateWheel(game, tone, render);
   if (game.stage === "hot") {
+    game.potato.target = fixedTeam(game);
     if (sound && !audio) tone(440);
     stopPotato = runPotato(
       game.potato,
@@ -319,8 +331,10 @@ function render() {
       save,
       () => (sound ? audio : null),
       () => {
+        const { holder, target } = game.potato;
+        if (game.stage !== "hot" || holder !== target) return;
         game.stage = "boom";
-        game.scores[game.potato.holder]--;
+        game.scores[target]--;
         stopPotato();
         stopPotato = null;
         save();
@@ -416,7 +430,7 @@ main.onclick = (e) => {
       return window.print();
     case "ignite":
       if (game.preview) game.scores = [0, 0, 0];
-      game.potato = startPotato(game.order[game.questionOrder.indexOf(2)]);
+      game.potato = startPotato(fixedTeam(game));
       game.stage = "hot";
       break;
     case "test-splash":

@@ -1,4 +1,4 @@
-import { shuffle } from "./quiz.js";
+import { fixedTeam, shuffle } from "./quiz.js";
 import "./wheel.css";
 
 // Sectors run clockwise from the top. Clockwise motion carries the pointer
@@ -19,7 +19,7 @@ const spinTime = 7800;
 
 export function startWheel(game) {
   if (game.preview) game.scores = [5, 6, 4];
-  const target = game.order[game.questionOrder.indexOf(2)];
+  const target = fixedTeam(game);
   game.stage = "wheel";
   game.wheel = {
     before: [...game.scores],

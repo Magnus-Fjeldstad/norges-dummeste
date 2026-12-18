@@ -15,7 +15,7 @@ From this directory, run `npx vercel --prod` and follow the prompts. Alternative
 1. Check names under **Rediger**, then choose **Trekk lag**.
 2. Draw the answering team. **Vis spørsmål** starts the 10-second timer.
 3. Pause when someone answers. Select **Vis fasit**, then **Riktig** or **Feil**. Mark unanswered questions as **Feil**.
-4. After round 4, press **Start minispill**. Teams name European countries without repeating any. Press Space or **Send videre** after each valid answer. After 8 seconds the turn passes automatically without counting a country. The active team loses one point when the screen gets splashed.
+4. After round 4, press **Start minispill**. Teams name European countries without repeating any. Only the host advances the turn, using Space or **Send videre** after each valid answer. The active team loses one point when the screen gets splashed.
 5. After round 7, spin **Dødens lykkehjul** once per team. Jackpot adds five points and bankruptcy resets the score to zero. For **Bytt** and **Stjel 1**, select the opposing team.
 6. After round 10, enter the last-place team's guess (1–100) and press **Lås svaret**. Choose **Premieutdeling**, then **Vent … én siste sjanse**.
 7. Draw one player per team and the starting player. The duel begins at 0–0. Players alternate for 15 questions each, with extra pairs if tied. Grade answers as in the quiz. Only the duel determines the losing team on the printable diploma. Preview at `/?minispill=duell`.

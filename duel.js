@@ -1,7 +1,7 @@
-import { shuffle } from "./quiz.js";
+import { fixedTeam, shuffle } from "./quiz.js";
 import "./duel.css";
 
-// Each pair tests the same subject. Shuffle both the pairs and their sides.
+// Each pair tests the same subject, one question per player.
 const pairs = [
   [
     ["Hva heter hovedstaden i Canada?", "Ottawa"],
@@ -72,7 +72,7 @@ const pairs = [
 ];
 
 export function startDuel(game) {
-  const target = game.order[game.questionOrder.indexOf(2)];
+  const target = fixedTeam(game);
   // Break ties randomly, putting the returning team first in a tie for last.
   const ranking = [
     target,
@@ -93,13 +93,44 @@ function totals(d) {
   return score;
 }
 
+function duelQuestions() {
+  // The second half reverses who answers each topic because there are 15 pairs.
+  const subjects = [
+    "geo",
+    "sport",
+    "art",
+    "math",
+    "space",
+    "history",
+    "chemistry",
+    "sport",
+    "geo",
+    "math",
+    "money",
+    "books",
+    "geo",
+    "body",
+    "music",
+  ];
+  let deck = pairs.map((_, i) => i);
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const order = shuffle(deck);
+    if (order.every((id, i) => subjects[id] !== subjects[order.at(i - 1)])) {
+      deck = order;
+      break;
+    }
+  }
+  const topics = deck.map((i) => shuffle(pairs[i]));
+  return [...topics.map((pair) => pair[0]), ...topics.map((pair) => pair[1])];
+}
+
 function extraPair() {
   const base = 21 + Math.floor(Math.random() * 50);
   const add = 12 + Math.floor(Math.random() * 18);
   return shuffle(
     [0, 1].map((i) => [
-      `Hva er ${base + i * 10} + ${add + i * 2}?`,
-      String(base + add + i * 12),
+      i ? `Hva er ${base + add + 10} − ${add}?` : `Hva er ${base} + ${add}?`,
+      String(i ? base + 10 : base + add),
     ]),
   );
 }
@@ -109,7 +140,7 @@ export function duelAction(game, action, tone, timeLimit) {
   switch (action) {
     case "duel-draw":
       d.names = d.sides.map((team) => shuffle(game.teams[team])[0].name);
-      d.questions = shuffle(pairs).flatMap((pair) => shuffle(pair));
+      d.questions = duelQuestions();
       d.phase = "drawing";
       break;
     case "duel-toss":
@@ -199,7 +230,7 @@ export function duelScreen(game, labels, button, escape, limit) {
       <h2>${escape(names[active])} ${n === 0 ? "starter" : "svarer"}</h2>
       ${
         phase === "ready"
-          ? `<p>${n >= 30 && n % 2 === 0 ? "Uavgjort! Ett spørsmål hver til én leder." : `${limit/1000} sekunder. Ingen hjelp fra laget.`}</p>`
+          ? `<p>${n >= 30 && n % 2 === 0 ? "Uavgjort! Ett spørsmål hver til én leder." : `${limit / 1000} sekunder. Ingen hjelp fra laget.`}</p>`
           : `<h4>${question}</h4>${phase === "answer" ? `<div class="answer">Fasit: ${answer}</div>` : `<div id="clock"></div><progress max="${limit}"></progress>`}`
       }
     </section>

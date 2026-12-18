@@ -68,8 +68,87 @@ export function shuffle(items) {
   return list;
 }
 
+// Same order as questions. Keep two other topics between related questions.
+const topics = [
+  "geografi",
+  "kalender",
+  "geografi",
+  "flagg",
+  "dyr",
+  "kjemi",
+  "mat",
+  "matte",
+  "matte",
+  "historie",
+  "kalender",
+  "historie",
+  "rommet",
+  "dyr",
+  "rommet",
+  "matte",
+  "språk",
+  "valuta",
+  "kultur",
+  "sport",
+  "historie",
+  "kjemi",
+  "sport",
+  "sport",
+  "kalender",
+  "geografi",
+  "kroppen",
+  "matte",
+  "historie",
+  "matte",
+];
+
+function spreadQuestions(order, start) {
+  // Preserve the difficulty of each slot and keep pi in the final round.
+  const remaining = order.slice(start).filter((id) => id !== 29);
+  let best = order,
+    bestCost = Infinity;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const pool = shuffle(remaining);
+    const result = order.slice(0, start);
+    let cost = 0;
+    for (const slot of order.slice(start)) {
+      const recent = result.slice(-2).map((id) => topics[id]);
+      let id = slot;
+      if (slot !== 29) {
+        const sameDifficulty = (candidate) =>
+          (candidate % 3 === 2) === (slot % 3 === 2);
+        let pos = pool.findIndex(
+          (candidate) =>
+            sameDifficulty(candidate) && !recent.includes(topics[candidate]),
+        );
+        if (pos === -1) pos = pool.findIndex(sameDifficulty);
+        id = pool.splice(pos, 1)[0];
+      }
+      if (recent.at(-1) === topics[id]) cost += 100;
+      if (recent.at(-2) === topics[id]) cost++;
+      result.push(id);
+    }
+    if (!cost) return result;
+    if (cost < bestCost) {
+      best = result;
+      bestCost = cost;
+    }
+  }
+  return best;
+}
+
+const fixed = [4, 5, 6, 11];
+
+export function fixedTeam(game) {
+  const team = game.teams.findIndex((members) =>
+    fixed.every((id) => members.some((player) => player.id === id)),
+  );
+  return team >= 0
+    ? team
+    : (game.target ?? game.order[game.questionOrder.indexOf(2)]);
+}
+
 export function draw(players) {
-  const fixed = [4, 5, 6, 11];
   const special = players.filter((p) => fixed.includes(p.id));
   const pool = shuffle(players.filter((p) => !fixed.includes(p.id)));
   const size = Math.max(special.length, Math.floor(players.length / 3));
@@ -79,12 +158,24 @@ export function draw(players) {
   teams[target] = shuffle(special);
   teams[a] = pool.splice(0, Math.ceil(pool.length / 2));
   teams[b] = pool;
-  return schedule({ teams, order: [a, b, target], index: 0 });
+  return schedule({ teams, target, order: [a, b, target], index: 0 });
 }
 
 export function schedule(game) {
   const { order, index } = game;
-  const target = order[2];
+  const target = game.target ?? order[2];
+  const [a, b] = [0, 1, 2].filter((id) => id !== target);
+  // Four ordinary turns for the fixed team, with at most two hard turns in a row.
+  const others = shuffle([a, a, b, b]);
+  // Five hard turns through round 8, always ending on a hard turn.
+  // The fourth ordinary turn falls in round 9, followed by pi in round 10.
+  const gaps = Math.random() < 0.5
+    ? [...shuffle([1, 1, 2]), 1, 1]
+    : [...shuffle([0, 1, 2]), 2, 1];
+  const hardTeams = gaps.flatMap((count, i) => [
+    ...Array(count).fill(target),
+    ...(i < others.length ? [others[i]] : []),
+  ]);
   const questionOrder = questions.map((_, i) => i);
   // Keep previously shown rounds intact when loading an older save.
   const start =
@@ -104,8 +195,8 @@ export function schedule(game) {
     const easy = shuffle([i, i + 1]);
     positions.pop().forEach((team, j) => {
       order[i + j] = team;
-      questionOrder[i + j] = team === target ? i + 2 : easy.pop();
+      questionOrder[i + j] = team === hardTeams[i / 3] ? i + 2 : easy.pop();
     });
   }
-  return { ...game, questionOrder };
+  return { ...game, target, questionOrder: spreadQuestions(questionOrder, start) };
 }
