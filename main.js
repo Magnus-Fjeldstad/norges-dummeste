@@ -26,6 +26,9 @@ import {
 import { names, questions, draw, shuffle, schedule } from "./quiz.js";
 import { plinko } from "./plinko.js";
 import { potatoScreen, startPotato, runPotato, blast } from "./potato.js";
+import { startWheel, wheelScreen, wheelAction, animateWheel } from "./wheel.js";
+import { finaleScreen, suspense, celebrate, revealDuration } from "./finale.js";
+import { startDuel, duelScreen, duelAction, animateDuel } from "./duel.js";
 
 const icons = {
   BookOpen,
@@ -70,18 +73,22 @@ const palette = [
   "#ffca72",
   "#ff93bc",
 ];
-const labels = ["Lag lilla", "Lag turkis", "Lag korall"];
+const labels = ["Seal Team Sigma", "Gooners", "Rizz Rangers"];
 const storage = "quizkveld-v1";
 const seconds = 10;
 const timeLimit = seconds * 1000;
-let game = JSON.parse(localStorage.getItem(storage)) || {
+// Correct the old spelling in saved rosters, teams and duels.
+let game = JSON.parse(localStorage.getItem(storage), (_, value) =>
+  typeof value === "string" && /^(ednre|edrne)$/i.test(value) ? "Endre" : value,
+) || {
   players: names.map((name, id) => ({ name, id })),
   stage: "lobby",
 };
 let sound = localStorage.getItem("sound") !== "off",
   audio,
   timer,
-  stopPotato;
+  stopPotato,
+  stopWheel;
 // Temporary standalone minigame preview. Never write its scores to the quiz.
 if (new URLSearchParams(location.search).has("minispill")) {
   game = {
@@ -90,6 +97,18 @@ if (new URLSearchParams(location.search).has("minispill")) {
     stage: "potato",
     scores: [0, 0, 0],
   };
+  if (new URLSearchParams(location.search).get("minispill") === "hjul")
+    startWheel(game);
+  if (new URLSearchParams(location.search).get("minispill") === "finale") {
+    game.stage = "finale";
+    game.scores = [8, 6, 7];
+    game.scores[game.order[game.questionOrder.indexOf(2)]] = 1;
+  }
+  if (new URLSearchParams(location.search).get("minispill") === "duell") {
+    game.scores = [8, 6, 7];
+    game.scores[game.order[game.questionOrder.indexOf(2)]] = 1;
+    startDuel(game);
+  }
 }
 const save = () => {
   if (!game.preview) localStorage.setItem(storage, JSON.stringify(game));
@@ -134,7 +153,9 @@ $("#rules").onclick = () =>
   <li>Når spørsmålet vises, har laget ${seconds} sekunder på å svare høyt. Stopp klokka når laget svarer.</li>
   <li>Vis fasiten og marker riktig eller feil. Riktig svar gir ett poeng. Feil svar eller utløpt tid gir null.</li>
   <li>Etter runde 4 kommer «Ikke gjør ham sint!». Si et nytt land i Europa og send turen videre. Laget som har turen når han klikker, mister ett poeng.</li>
-  <li>Laget med færrest poeng etter finalen blir «Norges dummeste». Ved lik poengsum deles tittelen.</li></ol>`,
+  <li>Etter runde 7 får hvert lag ett spinn på Dødens lykkehjul. Jackpot gir fem ekstra poeng. Konkurs nullstiller lagets poeng. Ved bytte eller tyveri velger laget en motstander.</li>
+  <li>Etter runde 10 får laget med færrest poeng gjette i «Alt eller ingenting». Ved delt sisteplass får ett av lagene gjette.</li>
+  <li>Etter premieutdelingen avgjøres tittelen i Siste duell. To spillere får 15 spørsmål hver. Ved uavgjort fortsetter de med ett spørsmål hver til én leder. Taperens lag blir Norges dummeste.</li></ol>`,
   );
 
 const art = `<svg class="art" viewBox="0 0 760 260" aria-hidden="true">
@@ -168,7 +189,7 @@ function lobby() {
       <div class="chips">${game.players.map(chip).join("")}</div>
     </section>
     <button class="primary" data-action="draw">${icon("shuffle")}Trekk lag</button>
-    <div class="tools"><a href="?minispill">Test minispill</a></div>`;
+    <div class="tools"><a href="?minispill">Test minispill</a><a href="?minispill=hjul">Test lykkehjulet</a><a href="?minispill=finale">Test finalen</a><a href="?minispill=duell">Test duellen</a></div>`;
 }
 function edit() {
   const field = ({ name, id }) =>
@@ -217,16 +238,16 @@ function boards(full = false, active = -1) {
 }
 function play() {
   const { stage, index, order, scores } = game;
+  if (stage === "duel")
+    return duelScreen(game, labels, button, escape, timeLimit);
+  if (stage === "wheel") return wheelScreen(game, labels, button);
   if (["potato", "hot", "boom"].includes(stage))
     return potatoScreen(game, labels, button);
   if (stage === "teams")
     return `<h3>Lagene er klare!</h3>${boards(true)}
     ${button("spin", "Trekk første lag", "shuffle")}${button("draw", "Trekk på nytt", "rotate-ccw", "secondary")}`;
-  if (stage === "end")
-    return `<h3>Resultater</h3>${boards()}
-    <section class="panel result">${icon("trophy")}<h2>Norges dummeste</h2>
-    ${labels.map((label, i) => (scores[i] === Math.min(...scores) ? `<h2 class="t${i}">${label}</h2><p>${game.teams[i].map((p) => escape(p.name)).join(", ")}</p>` : "")).join("")}</section>
-    ${button("restart", "Spill igjen", "rotate-ccw")}`;
+  if (["finale", "suspense", "miss", "end"].includes(stage))
+    return finaleScreen(game, labels, button, boards, escape);
   const team = order[index],
     round = Math.floor(index / 3) + 1;
   const intro = `<div class="facts">${round === 10 ? "Finalen" : "Runde " + round + " av 10"}<em></em>Spørsmål ${(index % 3) + 1} av 3</div>${boards(false, stage === "next" ? -1 : team)}`;
@@ -252,7 +273,12 @@ function play() {
         : `<div class="actions">${game.remaining > 0 ? button("pause", game.deadline ? "Pause" : "Fortsett", game.deadline ? "pause" : "play", "secondary") : ""}${button("answer", "Vis fasit", "eye")}</div>`)
   );
 }
+let stopFinale;
 function render() {
+  stopFinale?.();
+  stopFinale = null;
+  stopWheel?.();
+  stopWheel = null;
   stopPotato?.();
   stopPotato = null;
   clearInterval(timer);
@@ -266,8 +292,25 @@ function render() {
   main.innerHTML = home
     ? lobby()
     : play() +
-      `<div class="tools">${button("home", "Avslutt", "house", "")}${game.index && !["hot", "boom"].includes(game.stage) ? button("undo", "Angre poeng", "undo-2", "") : ""}</div>`;
+      `<div class="tools">${button("home", "Avslutt", "house", "")}${game.index && !["hot", "boom", "wheel", "duel"].includes(game.stage) ? button("undo", "Angre poeng", "undo-2", "") : ""}</div>`;
   refresh();
+  if (game.stage === "duel")
+    stopFinale = animateDuel(game, tone, render, () => {
+      stopFinale = celebrate(tone);
+    });
+  if (game.stage === "finale") {
+    $("#guess").onsubmit = (e) => {
+      e.preventDefault();
+      game.guess = Number($("#number").value);
+      game.revealAt = Date.now() + revealDuration(game.guess);
+      game.stage = "suspense";
+      tone(110, 0.22);
+      render();
+    };
+  }
+  if (game.stage === "suspense") stopFinale = suspense(game, tone, render);
+  if (game.stage === "wheel" && game.wheel.phase === "spinning")
+    stopWheel = animateWheel(game, tone, render);
   if (game.stage === "hot") {
     if (sound && !audio) tone(440);
     stopPotato = runPotato(
@@ -285,7 +328,7 @@ function render() {
       },
     );
   }
-  if (game.stage === "question") {
+  if (game.stage === "question" || game.duel?.phase === "question") {
     if (game.deadline) timer = setInterval(tick, 80);
     tick();
   }
@@ -331,6 +374,20 @@ function spin() {
 main.onclick = (e) => {
   const action = e.target.closest("button")?.dataset.action;
   if (!action) return;
+  if (action === "duel") {
+    startDuel(game);
+    tone(98, 0.9);
+    return render();
+  }
+  if (game.stage === "duel" && action.startsWith("duel-")) {
+    duelAction(game, action, tone, timeLimit);
+    return render();
+  }
+  if (game.stage === "wheel" && action.startsWith("wheel-")) {
+    if (action === "wheel-spin") tone(420);
+    wheelAction(game, action);
+    return render();
+  }
   switch (action) {
     case "edit":
       return edit();
@@ -347,8 +404,16 @@ main.onclick = (e) => {
       };
       return;
     case "restart":
+      if (game.preview) return location.reload();
       game = { players: game.players, stage: "lobby" };
       break;
+    case "ceremony":
+      game.stage = "end";
+      render();
+      stopFinale = celebrate(tone);
+      return;
+    case "print":
+      return window.print();
     case "ignite":
       if (game.preview) game.scores = [0, 0, 0];
       game.potato = startPotato(game.order[game.questionOrder.indexOf(2)]);
@@ -397,12 +462,17 @@ main.onclick = (e) => {
       const point = Number(action === "right");
       game.history.push(point);
       game.scores[game.order[game.index]] += point;
-      game.stage = ++game.index === questions.length ? "end" : "next";
+      game.stage = ++game.index === questions.length ? "finale" : "next";
       if (game.index === 12) game.stage = "potato";
+      if (game.index === 21) startWheel(game);
       tone(point ? 800 : 190, 0.35);
       break;
     }
     case "undo":
+      if (game.index === 21 && game.wheel) {
+        game.scores = game.wheel.before;
+        delete game.wheel;
+      }
       if (game.index === 12 && game.potato) {
         game.scores[game.potato.holder]++;
         delete game.potato;

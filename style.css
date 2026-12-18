@@ -92,8 +92,10 @@ button {
     transform 0.18s,
     filter 0.18s;
 }
-button:hover {
+button:hover:not(.primary,.red,.green) {
   background: #ffffff19;
+}
+button:hover {
   filter: brightness(1.09);
   transform: translateY(-2px);
 }
@@ -345,6 +347,17 @@ main > .primary {
   font-size: clamp(16px, 2.4vw, 22px);
   padding: 7px 0;
   margin-bottom: 6px;
+}
+@media (max-width: 530px) {
+  .bins h2, .team h2, .standings span {
+    text-wrap: balance;
+    min-height: 2.5em;
+    align-content: center;
+    line-height: 1.2;
+  }
+  .bins h2 {
+    min-height: calc(2.5em + 14px);
+  }
 }
 .bins section div {
   overflow-wrap: anywhere;

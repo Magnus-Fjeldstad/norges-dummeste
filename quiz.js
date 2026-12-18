@@ -6,7 +6,7 @@ export const names = [
   "Markus",
   "Henrik Løtveit",
   "Bobby",
-  "Ednre",
+  "Endre",
   "Sebastian",
   "Henrik Tennebekk",
   "Patrick",
@@ -40,7 +40,10 @@ export const questions = [
     "1453",
   ],
   ["Hvilket grunnstoff har det kjemiske symbolet Fe?", "Jern"],
-  ["Hvilken klubb spilte Haaland for rett før Manchester City?", "Borussia Dortmund"],
+  [
+    "Hvilken klubb spilte Haaland for rett før Manchester City?",
+    "Borussia Dortmund",
+  ],
   [
     "Hvem vant bronse i herrenes tresteg under sommer-OL i 1996?",
     "Yoelbi Quesada fra Cuba",

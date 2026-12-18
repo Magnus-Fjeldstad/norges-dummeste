@@ -36,6 +36,8 @@ export function potatoScreen(
     ${preview ? button("test-splash", "Test slutteffekt", "play", "secondary") : ""}`;
 }
 
+const minimumDuration = 70_000;
+
 export function startPotato(target) {
   const order = shuffle([0, 1, 2]);
   return {
@@ -46,8 +48,7 @@ export function startPotato(target) {
     accepted: 0,
     turn: Date.now(),
     started: Date.now(),
-    duration: 22000 + Math.random() * 10000,
-    limit: 18 + Math.floor(Math.random() * 6),
+    duration: minimumDuration + Math.random() * 12_000,
   };
 }
 
@@ -56,11 +57,9 @@ export function runPotato(p, labels, save, audio, explode) {
   const holder = document.querySelector(".holder");
   const pass = document.querySelector("#pass");
   const face = animateFace(arena);
-  const heat = () =>
-    Math.min(
-      1,
-      Math.max((Date.now() - p.started) / p.duration, p.passes / p.limit),
-    );
+  // Older saved games may still have a shorter timer.
+  const duration = Math.max(minimumDuration, p.duration);
+  const heat = () => Math.min(1, (Date.now() - p.started) / duration);
   let nextBeat = 0,
     step = 0,
     lastPass = 0;

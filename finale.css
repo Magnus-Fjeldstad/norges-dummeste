@@ -1,0 +1,165 @@
+#guess,
+.awards,
+.numbers {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+#guess input {
+  flex: none;
+  width: 132px;
+  height: 67px;
+  font-size: 36px;
+  color: var(--gold);
+  text-align: center;
+  font-weight: 800;
+  appearance: textfield;
+}
+.secret {
+  position: relative;
+}
+#guess .secret input,
+#guess .secret input::selection {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+}
+.secret span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--gold);
+  font-size: 32px;
+  letter-spacing: 4px;
+}
+.secret input:placeholder-shown + span {
+  opacity: 0.25;
+}
+.card p.secret-hint {
+  margin-top: 18px;
+  font-size: 16px;
+}
+.blackout .numbers[hidden] {
+  display: none;
+}
+.numbers > div {
+  flex: 1;
+}
+.numbers {
+  width: min(90vw, 750px);
+  margin-inline: auto;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
+#guess .primary,
+.awards button {
+  margin: 0;
+  min-width: 0;
+}
+.blackout,
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+}
+.blackout {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6vh;
+  background: black;
+  font-size: clamp(24px, 4vw, 44px);
+  font-weight: 600;
+}
+.blackout svg {
+  width: min(28vw, 145px);
+  filter: drop-shadow(0 0 32px #ec184876);
+}
+.blackout strong {
+  color: var(--gold);
+}
+.numbers {
+  gap: 3vw;
+  margin-block: 34px;
+  max-width: 100%;
+  font-size: clamp(16px, 3vw, 24px);
+}
+.numbers strong {
+  display: block;
+  font:
+    clamp(62px, 12vw, 155px) Anton,
+    sans-serif;
+  color: var(--gold);
+}
+.numbers div:first-child strong {
+  color: #c3b4e2;
+}
+.diploma {
+  padding: 30px 18px;
+  border: 6px double #f4ca52;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at top, #532b87, #24123f);
+  margin-bottom: 26px;
+  overflow-wrap: anywhere;
+}
+.diploma svg.lucide {
+  width: 64px;
+  height: 64px;
+  color: var(--gold);
+}
+.diploma > div {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin: 14px auto;
+  font-weight: 700;
+}
+.diploma h3 {
+  margin: 20px auto 38px;
+  font-size: clamp(36px, 5.6vw, 76px);
+}
+.diploma h2 {
+  justify-content: center;
+  color: var(--team);
+}
+.diploma p {
+  font-size: clamp(20px, 2.4vw, 30px);
+  font-weight: 700;
+  margin: 8px auto 16px;
+}
+.confetti {
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  top: -22px;
+  width: 9px;
+  height: 18px;
+}
+.lobby .tools {
+  flex-wrap: wrap;
+}
+@media print {
+  body:has(.diploma) :is(header, .tools, .boards, .awards, .confetti),
+  body:has(.diploma)::before {
+    display: none;
+  }
+  body:has(.diploma),
+  .diploma {
+    background: white;
+    color: #24123f;
+  }
+  .diploma h3,
+  .diploma h2,
+  .diploma svg.lucide {
+    color: #24123f;
+    text-shadow: none;
+  }
+  .diploma {
+    break-inside: avoid;
+  }
+}

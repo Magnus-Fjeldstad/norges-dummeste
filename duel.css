@@ -1,0 +1,112 @@
+.game:has(.fighters) {
+  padding-top: 2vh;
+}
+.duel-kicker {
+  color: #e3cffd;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin: 0 auto 26px;
+  font-size: clamp(13px, 1.7vw, 17px);
+}
+.fighters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(8px, 2vw, 26px);
+  align-items: center;
+  margin-bottom: 26px;
+}
+.fighters > span,
+#duel-reel {
+  font:
+    clamp(28px, 5vw, 58px) Anton,
+    sans-serif;
+  color: var(--gold);
+  transform: rotate(-6deg);
+  text-shadow:
+    0 0.06em #c47113,
+    0 0.12em #170933;
+}
+.fighter {
+  padding: 22px 10px;
+  border-top: 4px solid var(--team);
+  font-size: clamp(15px, 2vw, 20px);
+  font-weight: 700;
+  color: var(--team);
+  background: linear-gradient(
+    0deg,
+    #23103f,
+    color-mix(in srgb, var(--team) 25%, #281446)
+  );
+  overflow-wrap: anywhere;
+}
+.fighter.active {
+  box-shadow:
+    0 0 0 2px var(--team),
+    0 0 34px color-mix(in srgb, var(--team) 36%, transparent);
+}
+.fighter strong {
+  display: block;
+  font-size: clamp(18px, 3vw, 36px);
+  line-height: 1.15;
+  margin: 8px auto;
+  color: #fff;
+}
+.fighter b {
+  display: block;
+  font:
+    clamp(34px, 5vw, 60px) Anton,
+    sans-serif;
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  min-height: 10px;
+  margin-top: 10px;
+}
+.marks i {
+  height: 9px;
+  width: clamp(4px, 1vw, 13px);
+  border-radius: 4px;
+}
+.hit0 {
+  background: #ff717b;
+}
+.hit1 {
+  background: #59f2b1;
+}
+.duel-copy {
+  font-size: clamp(17px, 2.4vw, 22px);
+  max-width: 670px;
+  margin: 20px auto 32px;
+  line-height: 1.55;
+}
+.blackout #duel-reel {
+  font-size: min(35vw, 32vh);
+}
+.diploma .duel-score {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 22px;
+}
+@media (max-width: 620px) {
+  .fighter {
+    padding: 15px 5px;
+    border-radius: 16px;
+  }
+  .marks {
+    gap: 2px;
+  }
+  .game:has(.fighters) > .primary {
+    font-size: 18px;
+    padding: 15px;
+    min-width: 0;
+  }
+}
+@media print {
+  body:has(.diploma) :is(.duel-copy, main > .secondary) {
+    display: none;
+  }
+}
